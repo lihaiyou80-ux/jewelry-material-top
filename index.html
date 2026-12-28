@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>珠宝配饰 · TOP 消耗素材查询</title>
+<style>
+  :root {
+    --bg: #f4f6fa;
+    --card: #ffffff;
+    --text: #1f2430;
+    --muted: #6b7280;
+    --line: #e6e9f0;
+    --accent: #2563eb;
+    --accent-soft: #eef3ff;
+    --ok: #0f9d58;
+    --warn: #b45309;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+  header.topbar {
+    background: linear-gradient(120deg, #1d4ed8 0%, #2563eb 55%, #3b82f6 100%);
+    color: #fff;
+    padding: 22px 0 0;
+    box-shadow: 0 2px 12px rgba(37, 99, 235, .18);
+  }
+  .brand h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: .3px; }
+  .brand .sub { margin: 6px 0 16px; font-size: 13px; opacity: .88; }
+  .tabs { display: flex; gap: 6px; }
+  .tab {
+    border: none;
+    background: rgba(255, 255, 255, .14);
+    color: #fff;
+    padding: 10px 22px;
+    border-radius: 10px 10px 0 0;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background .15s;
+  }
+  .tab:hover { background: rgba(255, 255, 255, .24); }
+  .tab.active { background: var(--bg); color: var(--accent); font-weight: 600; }
+  main { padding: 20px 0 40px; }
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(16, 24, 40, .04);
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: flex-end;
+    padding: 16px 18px;
+  }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 12px; color: var(--muted); }
+  select, input[type="text"], input:not([type]) {
+    height: 36px;
+    min-width: 200px;
+    padding: 0 10px;
+    border: 1px solid #d5dae5;
+    border-radius: 8px;
+    background: #fff;
+    color: var(--text);
+    font-size: 14px;
+    outline: none;
+  }
+  select:focus, input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37, 99, 235, .12); }
+  #finderInput { min-width: 320px; }
+  .btn-primary {
+    height: 36px;
+    padding: 0 24px;
+    border: none;
+    border-radius: 8px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 14px;
+    cursor: pointer;
+    transition: filter .15s;
+  }
+  .btn-primary:hover { filter: brightness(1.08); }
+  .btn-primary:disabled { opacity: .6; cursor: default; }
+  .btn-ghost {
+    height: 36px;
+    padding: 0 18px;
+    border: 1px solid var(--accent);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--accent);
+    font-size: 14px;
+    cursor: pointer;
+    transition: background .15s;
+  }
+  .btn-ghost:hover { background: var(--accent-soft); }
+  .btn-ghost:disabled { opacity: .5; cursor: default; border-color: #d5dae5; color: var(--muted); background: #fff; }
+  .summary {
+    margin: 14px 2px 10px;
+    font-size: 13px;
+    color: var(--muted);
+    min-height: 20px;
+  }
+  .summary b { color: var(--text); font-weight: 600; }
+  .summary .chip {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 12px;
+  }
+  .table-wrap { overflow: auto; max-height: 72vh; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #f8fafc;
+    border-bottom: 1px solid var(--line);
+    padding: 10px 12px;
+    text-align: left;
+    font-weight: 600;
+    color: #475569;
+    white-space: nowrap;
+  }
+  tbody td { padding: 9px 12px; border-bottom: 1px solid #f1f3f8; vertical-align: middle; }
+  tbody tr:hover { background: #fafcff; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .rank { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .rank.top { color: #d97706; font-weight: 700; }
+  .md5 { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: #475569; }
+  .tag {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 999px;
+    font-size: 12px;
+    background: #f1f5f9;
+    color: #475569;
+  }
+  .tag.yes { background: #dcfce7; color: #166534; }
+  .link-btn {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 6px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .link-btn:hover { background: #dfe9ff; }
+  .copy-btn {
+    margin-left: 6px;
+    border: 1px solid #d5dae5;
+    background: #fff;
+    color: var(--muted);
+    border-radius: 6px;
+    font-size: 12px;
+    padding: 2px 8px;
+    cursor: pointer;
+  }
+  .copy-btn:hover { color: var(--accent); border-color: var(--accent); }
+  .cate-path { color: #475569; font-size: 12px; }
+  .finder-line { color: #334155; }
+  .finder-more { color: var(--muted); font-size: 12px; margin-left: 4px; }
+  .empty { padding: 40px 16px; text-align: center; color: var(--muted); }
+  .suggest { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .suggest button {
+    border: 1px solid var(--line);
+    background: #fff;
+    border-radius: 999px;
+    padding: 3px 12px;
+    font-size: 12px;
+    cursor: pointer;
+    color: var(--accent);
+  }
+  .suggest button:hover { background: var(--accent-soft); }
+  .footnote { margin-top: 16px; color: var(--muted); font-size: 12px; line-height: 1.8; }
+  .footnote b { color: #475569; }
+  .loading { opacity: .55; }
+  #lock {
+    position: fixed; inset: 0; z-index: 9999;
+    background: linear-gradient(135deg, #1d4ed8, #3b82f6);
+    display: flex; align-items: center; justify-content: center;
+  }
+  #lock .box {
+    width: 360px; max-width: calc(100vw - 40px);
+    background: #fff; border-radius: 16px; padding: 32px 28px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, .22); text-align: center;
+  }
+  #lock h2 { margin: 0 0 6px; font-size: 19px; }
+  #lock p { margin: 0 0 20px; color: var(--muted); font-size: 12px; line-height: 1.7; }
+  #lock input {
+    width: 100%; height: 40px; padding: 0 12px; font-size: 14px;
+    border: 1px solid #d5dae5; border-radius: 8px; outline: none;
+  }
+  #lock input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37, 99, 235, .12); }
+  #lock button {
+    margin-top: 14px; width: 100%; height: 40px; border: none; border-radius: 8px;
+    background: var(--accent); color: #fff; font-size: 14px; cursor: pointer;
+  }
+  #lock button:disabled { opacity: .6; }
+  #lockMsg { margin-top: 12px; min-height: 18px; font-size: 12px; color: #c62828; }
+</style>
+</head>
+<body>
+<div id="lock">
+  <div class="box">
+    <h2>珠宝配饰 · TOP 消耗素材查询</h2>
+    <p>数据已加密存储，请输入访问口令<br>本站为每日同步的静态快照，无需内网登录</p>
+    <input id="lockPw" type="password" placeholder="访问口令" autocomplete="off">
+    <button id="lockBtn">解锁查看</button>
+    <div id="lockMsg"></div>
+  </div>
+</div>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="brand">
+      <h1>珠宝配饰 · TOP 消耗素材查询</h1>
+      <p class="sub">数据日期 <span id="statDate">--</span> · 每日 12:00 自动更新 · 口径：珠宝配饰行业 / 直播+小店链路 / 昨日全天</p>
+    </div>
+    <div class="tabs">
+      <button class="tab active" data-scope="category">按品类查</button>
+      <button class="tab" data-scope="finder">按视频号查</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="panel controls">
+    <div class="field" id="fieldCategory">
+      <label for="categorySelect">品类（★ 为重点品类）</label>
+      <select id="categorySelect"></select>
+    </div>
+    <div class="field" id="fieldFinder" hidden>
+      <label for="finderInput">视频号名称</label>
+      <input id="finderInput" placeholder="输入视频号名称（需与后台视频号名称完全一致）" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="limitSelect">取 TOP</label>
+      <select id="limitSelect">
+        <option value="10" selected>Top 10</option>
+        <option value="50">Top 50</option>
+        <option value="100">Top 100</option>
+      </select>
+    </div>
+    <button id="queryBtn" class="btn-primary">查询</button>
+    <button id="copyAllBtn" class="btn-ghost" disabled title="复制当前榜单的素材链接与数据，可直接粘贴转发给客户">一键复制榜单</button>
+  </section>
+
+  <section class="summary" id="summary"></section>
+
+  <section class="panel table-wrap">
+    <table id="resultTable">
+      <thead>
+        <tr>
+          <th style="width:48px">#</th>
+          <th>素材</th>
+          <th>素材 MD5 / 创意ID</th>
+          <th style="width:110px">是否是主页视频</th>
+          <th class="num">CTR(%)</th>
+          <th class="num">3秒完播率(%)</th>
+          <th class="num">平均播放时长(s)</th>
+          <th class="num">素材时长(s)</th>
+          <th id="cateColHead" hidden>品类</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <div id="emptyState" class="empty" hidden></div>
+  </section>
+
+  <footer class="footnote">
+    <div><b>口径说明：</b>数据为昨日全天、行业「珠宝配饰」、链路「直播 + 小店」的素材级数据；品类按《珠宝标品匹配表-Q4》的四级类目映射，匹配不上的类目（含类目为空）不计入。</div>
+    <div><b>排序与聚合：</b>榜单按昨日消耗从高到低排序（页面不展示消耗数值）；同一素材跨视频号合并展示（普通素材按素材 MD5、主页视频按创意ID 合并），CTR / 3 秒完播率 / 平均播放时长按消耗加权。</div>
+    <div><b>关于主页视频：</b>「是否是主页视频」= 是，表示该素材为视频号主页视频（视频号原生广告，数仓无素材 MD5 与素材时长），其链接为视频号视频链接（需在微信内打开），「素材 MD5 / 创意ID」列展示创意ID(DCID)；= 否，为普通投放素材。</div>
+    <div><b>素材链接：</b>普通素材链接为投放素材的 CDN 地址，若打开提示过期，可用素材 MD5 在素材库中检索；主页视频链接为视频号视频页，需在微信内打开。</div>
+    <div><b>本站说明：</b>静态加密快照，完整搬运源站的全部品类 / 视频号榜单与功能；数据每日跟随源站 12:00 更新后同步，查询完全在浏览器本地完成。</div>
+  </footer>
+</main>
+
+<script>
+const state = { scope: 'category', meta: null, loading: false, lastData: null };
+let DB = null;
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s)
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+const fmtInt = (v) => (v == null ? '-' : Number(v).toLocaleString('zh-CN', { maximumFractionDigits: 0 }));
+const fmt2 = (v) => (v == null ? '-' : Number(v).toFixed(2));
+
+function setScope(scope) {
+  state.scope = scope;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.scope === scope));
+  $('fieldCategory').hidden = scope !== 'category';
+  $('fieldFinder').hidden = scope !== 'finder';
+  $('cateColHead').hidden = scope !== 'finder';
+  $('summary').innerHTML = '';
+  $('tbody').innerHTML = '';
+  $('emptyState').hidden = true;
+  state.lastData = null;
+  $('copyAllBtn').disabled = true;
+  if (scope === 'category') runQuery();
+}
+
+function loadMeta() {
+  state.meta = { categories: DB.categories, finders: DB.finders };
+  $('statDate').textContent = DB.stat_date;
+  const sel = $('categorySelect');
+  sel.innerHTML = state.meta.categories.map(c =>
+    `<option value="${esc(c.category)}">${c.is_key ? '★ ' : ''}${esc(c.category)}</option>`
+  ).join('');
+}
+
+function showEmpty(html) {
+  const box = $('emptyState');
+  box.innerHTML = html;
+  box.hidden = false;
+  $('resultTable').style.display = 'none';
+  state.lastData = null;
+  $('copyAllBtn').disabled = true;
+}
+
+function buildCopyText(data) {
+  if (!data || !data.items || !data.items.length) return '';
+  const isCat = data.scope === 'category';
+  const lines = [];
+  lines.push(
+    `珠宝配饰 TOP 消耗素材 · ${isCat ? '品类' : '视频号'}：${data.key} · Top ${data.limit}` +
+    `（数据日期 ${data.stat_date}，按昨日消耗从高到低）`
+  );
+  data.items.forEach(it => {
+    const parts = [];
+    if (!isCat) parts.push(`品类：${it.category || '-'}`);
+    parts.push(`是否主页视频：${it.is_native ? '是' : '否'}`);
+    parts.push(`CTR ${it.ctr == null ? '-' : fmt2(it.ctr) + '%'}`);
+    parts.push(`3秒完播率 ${it.play_3s_rate == null ? '-' : fmt2(it.play_3s_rate) + '%'}`);
+    parts.push(`平均播放时长 ${it.avg_play_time == null ? '-' : fmt2(it.avg_play_time) + 's'}`);
+    parts.push(`素材时长 ${it.duration == null ? '-' : fmt2(it.duration) + 's'}`);
+    lines.push(`${it.rank}. ${parts.join('｜')}`);
+    lines.push(`   链接：${it.video_url || '无'}`);
+  });
+  return lines.join('\n');
+}
+
+async function copyAll() {
+  const text = buildCopyText(state.lastData);
+  if (!text) return;
+  const btn = $('copyAllBtn');
+  const old = btn.textContent;
+  try {
+    await navigator.clipboard.writeText(text);
+    btn.textContent = `已复制 ${state.lastData.items.length} 条`;
+  } catch (err) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      btn.textContent = `已复制 ${state.lastData.items.length} 条`;
+    } catch (e2) {
+      alert('复制失败，请手动选择文本复制');
+    }
+  }
+  setTimeout(() => (btn.textContent = old), 1600);
+}
+
+window.__buildCopyText = () => buildCopyText(state.lastData);
+
+function renderRows(data) {
+  const isCat = data.scope === 'category';
+  if (!data.items.length) {
+    showEmpty(isCat
+      ? `品类「${esc(data.key)}」下暂无素材数据`
+      : `未找到视频号「${esc(data.key)}」的素材数据，请检查名称是否与下拉名单一致`);
+    return;
+  }
+  $('resultTable').style.display = '';
+  $('emptyState').hidden = true;
+  state.lastData = data;
+  $('copyAllBtn').disabled = false;
+
+  $('summary').innerHTML =
+    `${isCat ? '品类' : '视频号'} <b>${esc(data.key)}</b> · Top ${data.limit} 素材 · 实际 <b>${data.count}</b> 条` +
+    `<span class="chip">按昨日消耗从高到低排序</span><span class="chip">数据日期 ${esc(data.stat_date)}</span>`;
+
+  $('tbody').innerHTML = data.items.map(it => {
+    const last = isCat ? '' : `<td><span class="tag">${esc(it.category || '-')}</span></td>`;
+    const fullId = it.is_native ? (it.dcid || '') : (it.md5 || '');
+    const idText = it.is_native ? fullId : (fullId ? fullId.slice(0, 16) + '…' : '-');
+    const linkText = it.is_native ? '查看视频 ↗' : '查看素材 ↗';
+    return `<tr>
+      <td class="rank ${it.rank <= 3 ? 'top' : ''}">${it.rank}</td>
+      <td>
+        ${it.video_url
+          ? `<a class="link-btn" href="${esc(it.video_url)}" target="_blank" rel="noopener">${linkText}</a>
+             <button class="copy-btn" data-copy="${esc(it.video_url)}">复制链接</button>`
+          : '<span class="tag">无链接</span>'}
+      </td>
+      <td><span class="md5" title="${esc(fullId)}">${esc(idText)}</span></td>
+      <td><span class="tag ${it.is_native ? 'yes' : ''}">${it.is_native ? '是' : '否'}</span></td>
+      <td class="num">${fmt2(it.ctr)}</td>
+      <td class="num">${fmt2(it.play_3s_rate)}</td>
+      <td class="num">${fmt2(it.avg_play_time)}</td>
+      <td class="num">${it.duration == null ? '-' : fmt2(it.duration)}</td>
+      ${last}
+    </tr>`;
+  }).join('');
+}
+
+function runQuery() {
+  if (state.loading || !DB) return;
+  const limit = Number($('limitSelect').value);
+  let key, scope = state.scope;
+
+  if (scope === 'category') {
+    key = $('categorySelect').value;
+  } else {
+    key = $('finderInput').value.trim();
+    if (!key) { showEmpty('请输入视频号名称'); return; }
+  }
+  if (!key) return;
+
+  state.loading = true;
+  $('queryBtn').disabled = true;
+  $('resultTable').classList.add('loading');
+  try {
+    const items = (DB.tops[scope + '|' + key] || []).slice(0, limit);
+    const data = { stat_date: DB.stat_date, scope, key, limit, count: items.length, items };
+    renderRows(data);
+
+    // 视频号未命中时给出相似名称建议
+    if (scope === 'finder' && !data.items.length && state.meta) {
+      const q = key.toLowerCase();
+      const cands = state.meta.finders.filter(f => f.name.toLowerCase().includes(q)).slice(0, 8);
+      if (cands.length) {
+        const box = $('emptyState');
+        box.innerHTML += `<div>是不是要找：</div><div class="suggest">` +
+          cands.map(c => `<button data-finder="${esc(c.name)}">${esc(c.name)}</button>`).join('') + '</div>';
+      }
+    }
+  } catch (e) {
+    showEmpty('查询出错：' + esc(e.message));
+  } finally {
+    state.loading = false;
+    $('queryBtn').disabled = false;
+    $('resultTable').classList.remove('loading');
+  }
+}
+
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => setScope(t.dataset.scope)));
+$('queryBtn').addEventListener('click', runQuery);
+$('copyAllBtn').addEventListener('click', copyAll);
+$('categorySelect').addEventListener('change', runQuery);
+$('limitSelect').addEventListener('change', runQuery);
+$('finderInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') runQuery(); });
+$('tbody').addEventListener('click', async (e) => {
+  const btn = e.target.closest('.copy-btn');
+  if (!btn) return;
+  try {
+    await navigator.clipboard.writeText(btn.dataset.copy);
+    const old = btn.textContent; btn.textContent = '已复制'; setTimeout(() => (btn.textContent = old), 1200);
+  } catch (err) { alert('复制失败，请手动复制链接'); }
+});
+$('emptyState').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-finder]');
+  if (!btn) return;
+  $('finderInput').value = btn.dataset.finder;
+  runQuery();
+});
+
+// ─── 解锁：PBKDF2-SHA256(250000) → AES-256-GCM → gzip ───
+const b64 = (s) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function unlock(password, remember) {
+  const msg = $('lockMsg');
+  const btn = $('lockBtn');
+  msg.textContent = '';
+  btn.disabled = true;
+  btn.textContent = '解密中…';
+  try {
+    const enc = await fetch('data.enc', { cache: 'no-cache' }).then(r => {
+      if (!r.ok) throw new Error('数据文件加载失败 ' + r.status);
+      return r.json();
+    });
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(password),
+      'PBKDF2', false, ['deriveKey']);
+    const key = await crypto.subtle.deriveKey(
+      { name: 'PBKDF2', salt: b64(enc.salt), iterations: enc.iter, hash: 'SHA-256' },
+      base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    let plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(enc.iv) }, key, b64(enc.ct));
+    if (enc.gz) {
+      const stream = new Blob([plain]).stream().pipeThrough(new DecompressionStream('gzip'));
+      plain = await new Response(stream).arrayBuffer();
+    }
+    DB = JSON.parse(new TextDecoder().decode(plain));
+    if (remember) sessionStorage.setItem('material_top_pw', password);
+    $('lock').remove();
+    loadMeta();
+    if (state.meta.categories.length) $('categorySelect').value = state.meta.categories[0].category;
+    runQuery();
+  } catch (e) {
+    sessionStorage.removeItem('material_top_pw');
+    msg.textContent = '口令错误或数据损坏，请重试';
+    btn.disabled = false;
+    btn.textContent = '解锁查看';
+  }
+}
+$('lockBtn').addEventListener('click', () => unlock($('lockPw').value, true));
+$('lockPw').addEventListener('keydown', (e) => { if (e.key === 'Enter') unlock($('lockPw').value, true); });
+const cached = sessionStorage.getItem('material_top_pw');
+if (cached) { $('lockPw').value = cached; unlock(cached, false); }
+</script>
+</body>
+</html>
